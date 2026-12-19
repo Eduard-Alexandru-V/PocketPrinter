@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V5X Studio — TiMini-Print MXW01 / iBleem Web Bluetooth</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .receipt-edge-top {
+      height: 12px;
+      background-image: linear-gradient(135deg, #f8f7f2 50%, transparent 50%),
+                        linear-gradient(225deg, #f8f7f2 50%, transparent 50%);
+      background-position: 0 0;
+      background-size: 16px 16px;
+      background-repeat: repeat-x;
+      transform: rotate(180deg);
+    }
+    .receipt-edge-bottom {
+      height: 12px;
+      background-image: linear-gradient(135deg, #f8f7f2 50%, transparent 50%),
+                        linear-gradient(225deg, #f8f7f2 50%, transparent 50%);
+      background-position: 0 0;
+      background-size: 16px 16px;
+      background-repeat: repeat-x;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+    input[type="range"] { accent-color: #6366f1; }
+    #previewCanvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight truncate">V5X Studio</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
+              22 21 &bull; MXW01 / iBleem
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">TiMini-Print V5X Web Bluetooth Runtime &amp; Packet Inspector</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="statusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="statusText">Disconnected</span>
+        </div>
+        <button id="themeToggle" type="button" aria-label="Toggle theme" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- LEFT COLUMN -->
+    <section class="lg:col-span-7 flex flex-col gap-5">
+
+      <!-- 1. BLE Connection & GATT Discovery -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 14.5A2.5 2.5 0 0011 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 11-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 002.5 2.5z"/>
+            </svg>
+            <h2 class="text-sm font-semibold">BLE Connection &amp; GATT Discovery</h2>
+          </div>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-600 dark:text-slate-300">
+            <input type="checkbox" id="demoModeToggle" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-indigo-600"></div>
+            <span>Demo Mode</span>
+          </label>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="connectBtn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-semibold shadow-sm shadow-indigo-500/25 transition">
+              Connect V5X Printer
+            </button>
+            <button id="disconnectBtn" type="button" disabled class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium transition">
+              Disconnect
+            </button>
+            <button id="initBtn" type="button" disabled class="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-mono transition">
+              Send B1 Init
+            </button>
+            <button id="pollBtn" type="button" disabled class="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-mono transition">
+              Poll A3
+            </button>
+            <span id="deviceNameLabel" class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate max-w-[200px]">No device selected</span>
+          </div>
+
+          <!-- Manual / Auto Characteristic Overrides -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="controlCharSelect" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Control / Command Char (Write / WNR)</label>
+              <select id="controlCharSelect" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                <option value="">Auto-discover…</option>
+              </select>
+            </div>
+            <div>
+              <label for="bulkCharSelect" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Bulk / Raster Char (same or separate)</label>
+              <select id="bulkCharSelect" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                <option value="">Auto-discover…</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Live Telemetry Bar -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+            <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-3 py-2">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Task / Flow</div>
+              <div id="telemState" class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 truncate">idle / ok</div>
+            </div>
+            <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-3 py-2">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Battery / Temp</div>
+              <div id="telemBattTemp" class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 truncate">— / —°C</div>
+            </div>
+            <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-3 py-2">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Head / FW</div>
+              <div id="telemHeadFw" class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 truncate">gaoya / —</div>
+            </div>
+            <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-3 py-2">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Serial / Err</div>
+              <div id="telemSerialErr" class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 truncate">— / 0,0</div>
+            </div>
+          </div>
+
+          <details id="gattDetails" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
+            <summary class="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer select-none flex items-center justify-between">
+              <span>Discovered GATT Services &amp; Notify Subscriptions</span>
+              <span id="gattCountBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">0 services</span>
+            </summary>
+            <div id="gattList" class="px-3.5 pb-3 pt-1 text-[11px] font-mono text-slate-600 dark:text-slate-400 space-y-1.5 max-h-36 overflow-y-auto">
+              <p class="italic text-slate-400">Connect a V5X printer or enable Demo Mode to inspect GATT layout.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- 2. Content Input Tabs -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div class="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 p-1.5 gap-1">
+          <button type="button" data-tab="text" class="tab-btn flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm">Text Note</button>
+          <button type="button" data-tab="image" class="tab-btn flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">Image Upload</button>
+          <button type="button" data-tab="label" class="tab-btn flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">Label / QR</button>
+        </div>
+
+        <div class="p-5">
+          <div id="tab-text" class="tab-panel space-y-4">
+            <div>
+              <label for="textInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Receipt / Note Text</label>
+              <textarea id="textInput" rows="5" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none resize-y">V5X STUDIO (MXW01)
+------------------------
+Protocol: 22 21 V5X
+Width: 384px (48 B/row)
+
+[x] Fixed 2221 framing
+[x] HMAC-SHA256 B3 reply
+[x] A9 busy retry loop</textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-600 dark:text-slate-400">Font Size</span>
+                  <span id="fontSizeVal" class="font-mono text-indigo-600 dark:text-indigo-400">24px</span>
+                </div>
+                <input id="fontSizeSlider" type="range" min="12" max="64" value="24" class="w-full" />
+              </div>
+              <div>
+                <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Alignment</span>
+                <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden w-full">
+                  <button type="button" data-align="left" class="align-btn flex-1 py-1.5 text-xs font-medium bg-indigo-600 text-white">Left</button>
+                  <button type="button" data-align="center" class="align-btn flex-1 py-1.5 text-xs font-medium bg-slate-50 dark:bg-slate-800">Center</button>
+                  <button type="button" data-align="right" class="align-btn flex-1 py-1.5 text-xs font-medium bg-slate-50 dark:bg-slate-800">Right</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-4 pt-3 sm:pt-4">
+                <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input id="boldToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600" /> Bold
+                </label>
+                <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input id="wrapToggle" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" /> Wrap
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-image" class="tab-panel hidden space-y-4">
+            <label id="dropZone" class="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl cursor-pointer bg-slate-50 dark:bg-slate-950/60 hover:border-indigo-500 transition">
+              <div class="flex flex-col items-center justify-center pt-4 pb-5 px-4 text-center">
+                <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Click to upload or drag &amp; drop</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">PNG, JPG, GIF, BMP — scaled to 384px width</p>
+              </div>
+              <input id="imageInput" type="file" accept="image/png,image/jpeg,image/gif,image/bmp,image/webp" class="hidden" />
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-600 dark:text-slate-400">Brightness</span>
+                  <span id="brightnessVal" class="font-mono text-indigo-600 dark:text-indigo-400">0</span>
+                </div>
+                <input id="brightnessSlider" type="range" min="-100" max="100" value="0" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-600 dark:text-slate-400">Contrast</span>
+                  <span id="contrastVal" class="font-mono text-indigo-600 dark:text-indigo-400">0</span>
+                </div>
+                <input id="contrastSlider" type="range" min="-100" max="100" value="0" class="w-full" />
+              </div>
+              <div class="flex items-center gap-3 pt-2 sm:pt-4">
+                <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input id="invertToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600" /> Invert
+                </label>
+                <button id="loadSampleImgBtn" type="button" class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Sample</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-label" class="tab-panel hidden space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="labelTitle" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Title</label>
+                <input id="labelTitle" type="text" value="MXW01 BIN #04" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm font-medium outline-none" />
+              </div>
+              <div>
+                <label for="labelSubtitle" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Subtitle</label>
+                <input id="labelSubtitle" type="text" value="iBleem V5X &bull; 203 DPI" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <div>
+                <label for="labelCodeText" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">QR / Barcode Payload</label>
+                <input id="labelCodeText" type="text" value="V5X-MXW01-04" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm font-mono outline-none" />
+              </div>
+              <div class="flex items-center gap-4 pt-4">
+                <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input id="labelIncludeQr" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" /> QR Block
+                </label>
+                <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input id="labelIncludeBarcode" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" /> Barcode
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. V5X Encoding & Runtime Options -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold">V5X Protocol &amp; Raster Parameters</h2>
+          <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">384px &bull; 48 B/row &bull; LSB-first</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="printMode" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Print Mode (0xA9)</label>
+            <select id="printMode" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono outline-none">
+              <option value="dot">Dot BW1 (0x00)</option>
+              <option value="label">Label Tag BW1 (0x01)</option>
+              <option value="gray">Gray8 (0x02)</option>
+              <option value="gray4">Gray4 Packed (0x02)</option>
+              <option value="gray_label">Gray Label (0x03)</option>
+            </select>
+          </div>
+          <div>
+            <label for="ditherMode" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Dithering</label>
+            <select id="ditherMode" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs outline-none">
+              <option value="floyd">Floyd-Steinberg</option>
+              <option value="atkinson">Atkinson</option>
+              <option value="bayer">Ordered Bayer 4&times;4</option>
+              <option value="threshold">Threshold (B&amp;W)</option>
+              <option value="grayscale">Grayscale (no dither)</option>
+            </select>
+          </div>
+          <div>
+            <label for="headTypeSelect" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Print Head Type</label>
+            <select id="headTypeSelect" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono outline-none">
+              <option value="gaoya">gaoya</option>
+              <option value="diya">diya</option>
+              <option value="weishibie">weishibie</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-slate-600 dark:text-slate-400">Blackening</span>
+              <span id="blackeningVal" class="font-mono text-indigo-600 dark:text-indigo-400">3</span>
+            </div>
+            <input id="blackeningSlider" type="range" min="1" max="5" value="3" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-slate-600 dark:text-slate-400">Threshold</span>
+              <span id="thresholdVal" class="font-mono text-indigo-600 dark:text-indigo-400">128</span>
+            </div>
+            <input id="thresholdSlider" type="range" min="1" max="254" value="128" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-slate-600 dark:text-slate-400">Chunk Size</span>
+              <span id="mtuVal" class="font-mono text-indigo-600 dark:text-indigo-400">123 B</span>
+            </div>
+            <input id="mtuSlider" type="range" min="20" max="244" step="1" value="123" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-slate-600 dark:text-slate-400">Delay</span>
+              <span id="delayVal" class="font-mono text-indigo-600 dark:text-indigo-400">4 ms</span>
+            </div>
+            <input id="delaySlider" type="range" min="0" max="60" step="1" value="4" class="w-full" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="forceDensityToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
+            <span>Force send 0xA2 density</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="thermalAdjustToggle" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+            <span>Thermal/coverage A2 adjust</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="requireA9AckToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
+            <span>Strict 0xA9 ACK (no timeout fallback)</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="holdCompletionToggle" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+            <span>Wait 0xA1 / 0xAA completion before finish</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="autoRetractToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
+            <span>Auto-retract paper after print (0xA4 &times;2)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 4. Protocol & Hex Inspector -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <button id="toggleLogBtn" type="button" class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <span class="text-sm font-semibold">V5X Protocol &amp; Hex Inspector</span>
+            <span id="logCountBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">0 events</span>
+          </div>
+          <svg id="logChevron" class="w-4 h-4 text-slate-400 transition-transform rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+
+        <div id="logPanel" class="border-t border-slate-100 dark:border-slate-800 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="packetStats" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Ready</span>
+            <div class="flex items-center gap-2">
+              <button id="exportHexBtn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition">Export .HEX</button>
+              <button id="exportBinBtn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition">Export .BIN</button>
+              <button id="clearLogBtn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition">Clear</button>
+            </div>
+          </div>
+          <div id="logOutput" class="h-56 overflow-y-auto rounded-xl bg-slate-950 text-emerald-300 font-mono text-[11px] leading-relaxed p-3 space-y-1 border border-slate-800">
+            <div class="text-slate-500">[system] V5X Studio ready. Prefix 22 21, default chunk 123 B / 4 ms.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Thermal Roll Preview -->
+    <aside class="lg:col-span-5 flex flex-col gap-5">
+      <div class="lg:sticky lg:top-20 space-y-4">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span class="font-medium">Live Thermal Roll Preview</span>
+            <span id="canvasMeta" class="font-mono">384 &times; 0 px &bull; 0 B</span>
+          </div>
+
+          <button id="printBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition">
+            <span>Print to V5X</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="feedBtn" type="button" disabled class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold transition">
+              <span>&#9650; Feed Paper</span>
+              <span class="font-mono text-[10px] text-slate-400">0xA3</span>
+            </button>
+            <button id="retractBtn" type="button" disabled class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold transition">
+              <span>&#9660; Retract Paper</span>
+              <span class="font-mono text-[10px] text-slate-400">0xA4</span>
+            </button>
+          </div>
+
+          <div id="progressWrap" class="hidden space-y-1">
+            <div class="flex justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              <span id="progressLabel">Sending V5X job…</span>
+              <span id="progressPct">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-indigo-500 transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-center py-2">
+          <div class="w-full max-w-[416px] filter drop-shadow-xl">
+            <div class="receipt-edge-top"></div>
+            <div class="bg-[#f8f7f2] px-4 py-4 flex flex-col items-center">
+              <div class="w-full text-[9px] font-mono text-slate-400 flex justify-between pb-2 mb-2 border-b border-dashed border-slate-300">
+                <span>58MM THERMAL ROLL</span>
+                <span>MXW01 / V5X</span>
+              </div>
+              <canvas id="previewCanvas" width="384" height="240" class="w-full max-w-[384px] h-auto bg-white shadow-inner"></canvas>
+              <div class="w-full text-[9px] font-mono text-slate-400 text-center pt-2 mt-3 border-t border-dashed border-slate-300">
+                --- TEAR LINE ---
+              </div>
+            </div>
+            <div class="receipt-edge-bottom"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. V5X (ProtocolFamily.V5X, prefix 22 21) Wire Constants & Framing
+    // =========================================================================
+    const PRINT_WIDTH = 384;
+    const BYTES_PER_LINE = 48;
+
+    const hexToBytes = (hex) => {
+      const clean = hex.replace(/\s+/g, '');
+      const out = new Uint8Array(clean.length / 2);
+      for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+      return out;
+    };
+    const bytesToHex = (bytes, maxLen = 40) => {
+      const slice = bytes.slice(0, maxLen);
+      const s = Array.from(slice).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+      return bytes.length > maxLen ? `${s} … (+${bytes.length - maxLen} B)` : s;
+    };
+    const bytesEqual = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    const V5X_GET_SERIAL_PACKET   = hexToBytes('2221A70000000000');
+    const V5X_CONNECT_INIT_PACKET = hexToBytes('2221B10001000000FF');
+    const V5X_STATUS_POLL_PACKET  = hexToBytes('2221A300020000000000');
+    const V5X_FINALIZE_PACKET     = hexToBytes('2221AD000100000000');
+    const V5X_MANUAL_MOTION_PAYLOAD = new Uint8Array([0x05, 0x00]);
+    const V5X_FEED_PACKET         = makePacket(0xA3, V5X_MANUAL_MOTION_PAYLOAD);    // 22 21 A3 00 02 00 05 00
+    const V5X_RETRACT_PACKET      = makePacket(0xA4, V5X_MANUAL_MOTION_PAYLOAD);    // 22 21 A4 00 02 00 05 00
+
+    const V5X_NOTIFY_GET_SERIAL_ACK      = hexToBytes('2221A7000000');
+    const V5X_NOTIFY_START_READY         = hexToBytes('2221AA0000');
+    const V5X_NOTIFY_START_PRINT_OK      = hexToBytes('2221A9000000');
+    const V5X_NOTIFY_TRIGGER_STATUS_POLL = hexToBytes('2221B20000');
+    const V5X_NOTIFY_IDLE_GET_SERIAL     = hexToBytes('2221A60000');
+
+    const DOT_DENSITY_BY_LEVEL  = [0x58, 0x5A, 0x5D, 0x5F, 0x62];
+    const GRAY_DENSITY_BY_LEVEL = [0x4B, 0x50, 0x55, 0x5A, 0x62];
+
+    const FLOW_PAUSE_PACKETS = [
+      'AA01',
+      '5178AE0101001070FF',
+      '2221A800010020E0FF',
+      '2221AE0101001070FF',
+      '2221AE0001000000',
+    ].map(hexToBytes);
+
+    const FLOW_RESUME_PACKETS = [
+      'AA00',
+      '5178AE0101000000FF',
+      '2221A80001003090FF',
+      '2221AE0101000000FF',
+      '2221AE0001001000',
+    ].map(hexToBytes);
+
+    const OPTIONAL_SERVICES = [
+      0xff00, 0xffe0, 0xae30, 0x18f0,
+      '0000ff00-0000-1000-8000-00805f9b34fb',
+      '0000ffe0-0000-1000-8000-00805f9b34fb',
+      '0000ae30-0000-1000-8000-00805f9b34fb',
+      '000018f0-0000-1000-8000-00805f9b34fb',
+    ];
+
+    function makePacket(opcode, payloadBytes) {
+      const len = payloadBytes.length;
+      const out = new Uint8Array(6 + len);
+      out[0] = 0x22;
+      out[1] = 0x21;
+      out[2] = opcode & 0xFF;
+      out[3] = 0x00;
+      out[4] = len & 0xFF;
+      out[5] = (len >> 8) & 0xFF;
+      out.set(payloadBytes, 6);
+      return out;
+    }
+
+    function prefixedPacketOpcode(payload) {
+      if (!payload || payload.length < 6) return null;
+      if (payload[0] !== 0x22 || payload[1] !== 0x21) return null;
+      return payload[2];
+    }
+
+    function prefixedPacketPayload(payload) {
+      if (!payload || payload.length < 6) return null;
+      if (payload[0] !== 0x22 || payload[1] !== 0x21) return null;
+      const len = payload[4] | (payload[5] << 8);
+      if (payload.length < 6 + len) return null;
+      return payload.slice(6, 6 + len);
+    }
+
+    // Web Crypto HMAC-SHA256 signing matching build_sign_response() in v5x.py
+    async function buildSignResponse(challenge, timestampMs = Date.now()) {
+      if (challenge.length !== 10) throw new Error('V5X signing challenge must be 10 bytes');
+      const clockTail = timestampMs % 10000;
+      const t0 = Math.floor(clockTail / 100);
+      const t1 = clockTail % 100;
+      const mask = [0xA9, t1, 0xD3, 0x03, 0x78, 0xB6, 0x15, t0, 0xEA, 0x82];
+      const msgHex = Array.from(challenge, (v, i) => (v ^ mask[i]).toString(16).padStart(2, '0').toUpperCase()).join('');
+      const keyStr = `93${t0.toString(16).padStart(2, '0')}e8ae5e93d79683dcaf9e${t1.toString(16).padStart(2, '0')}3ede35`;
+      const enc = new TextEncoder();
+      const cryptoKey = await crypto.subtle.importKey(
+        'raw', enc.encode(keyStr), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+      );
+      const sigBuf = await crypto.subtle.sign('HMAC', cryptoKey, enc.encode(msgHex));
+      const digest = new Uint8Array(sigBuf);
+
+      const out = new Uint8Array(6 + 34 + 2);
+      out.set([0x22, 0x21, 0xB3, 0x00, 0x22, 0x00], 0);
+      out.set(digest.slice(0, 1), 6);
+      out[7] = t1;
+      out.set(digest.slice(1, 29), 8);
+      out[36] = t0;
+      out.set(digest.slice(29), 37);
+      out[39] = 0x00;
+      out[40] = 0xFF;
+      return out;
+    }
+
+    // v5x_density.py thermal & coverage adjustment
+    function adjustDensityPayload(payload, { coverageRatio, isGray }, temperatureC, headType) {
+      if (payload.length !== 1) return payload;
+      const userDensity = payload[0];
+      let target = userDensity;
+      if (isGray) {
+        const thresholds = headType === 'gaoya'
+          ? [[70, 56], [65, 65], [60, 75], [55, 80], [50, 85]]
+          : [[70, 56], [65, 60], [60, 65], [55, 75], [50, 80]];
+        for (const [th, val] of thresholds) {
+          if (temperatureC >= th) { target = Math.min(userDensity, val); break; }
+        }
+      } else if (temperatureC > 60) {
+        const band = coverageRatio <= 0.4 ? 0 : coverageRatio < 0.5 ? 1 : coverageRatio < 0.7 ? 2 : 3;
+        let values;
+        if (headType === 'gaoya') {
+          values = temperatureC < 65 ? [48, 15, 15, 10] : temperatureC < 70 ? [36, 9, 5, 5] : [22, 5, 3, 3];
+        } else {
+          values = temperatureC <= 65 ? [60, 50, 50, 30] : temperatureC <= 70 ? [50, 40, 40, 20] : [40, 30, 30, 10];
+        }
+        target = Math.min(userDensity, values[band]);
+      }
+      return new Uint8Array([Math.max(0, Math.min(userDensity, target))]);
+    }
+
+    // =========================================================================
+    // 2. Application & Runtime State
+    // =========================================================================
+    const state = {
+      activeTab: 'text',
+      textAlign: 'left',
+      uploadedImage: null,
+      demoMode: false,
+      connected: false,
+      device: null,
+      chars: new Map(), // uuid -> BluetoothRemoteGATTCharacteristic
+      controlCharUuid: '',
+      bulkCharUuid: '',
+      flowPaused: false,
+      flowWaiters: [],
+      notifyWaiters: [],
+      cmdQueue: Promise.resolve(),
+      pendingA9Resolvers: [],
+      lastDensityPayload: null,
+      lastA9Status: null,
+      session: {
+        taskState: null,
+        taskStateName: 'normal',
+        battery: null,
+        tempC: null,
+        errGroup: 0,
+        errCode: 0,
+        headType: 'gaoya',
+        firmware: '',
+        serial: '',
+        lastQuietMs: 0,
+      },
+      lastRaster: new Uint8Array(0),
+      lastHeight: 0,
+      lastEncoding: 'bw1',
+      lastCoverage: 0,
+      exportBytes: new Uint8Array(0),
+      logCount: 0,
+      isPrinting: false,
+      statusPollTimer: null,
+      getSerialTimer: null,
+    };
+
+    const el = (id) => document.getElementById(id);
+    const previewCanvas = el('previewCanvas');
+    const previewCtx = previewCanvas.getContext('2d', { willReadFrequently: true });
+    const sourceCanvas = document.createElement('canvas');
+    sourceCanvas.width = PRINT_WIDTH;
+    const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+
+    function showToast(msg, tone = 'info') {
+      const cls = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        warn: 'bg-amber-500 text-slate-950 border-amber-400',
+      }[tone] || 'bg-slate-900 text-white border-slate-700';
+      const d = document.createElement('div');
+      d.className = `pointer-events-auto rounded-xl border px-4 py-2.5 text-xs font-medium shadow-lg transition-all duration-300 ${cls}`;
+      d.textContent = msg;
+      el('toastContainer').appendChild(d);
+      setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 300); }, 3200);
+    }
+
+    function addLog(tag, msg, tone = 'default') {
+      const now = new Date();
+      const ts = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+      const cls = {
+        default: 'text-emerald-300',
+        info: 'text-sky-300',
+        warn: 'text-amber-300',
+        error: 'text-rose-400',
+        hex: 'text-violet-300',
+      }[tone] || 'text-emerald-300';
+      const div = document.createElement('div');
+      div.className = cls;
+      div.textContent = `[${ts}] [${tag}] ${msg}`;
+      el('logOutput').appendChild(div);
+      el('logOutput').scrollTop = el('logOutput').scrollHeight;
+      state.logCount += 1;
+      el('logCountBadge').textContent = `${state.logCount} events`;
+    }
+
+    function updateTelemetryUI() {
+      const s = state.session;
+      el('telemState').textContent = `${s.taskStateName} / ${state.flowPaused ? 'PAUSED' : 'ok'}`;
+      el('telemBattTemp').textContent = `${s.battery ?? '—'}% / ${s.tempC ?? '—'}°C`;
+      el('telemHeadFw').textContent = `${s.headType} / ${s.firmware || '—'}`;
+      el('telemSerialErr').textContent = `${s.serial || '—'} / ${s.errGroup},${s.errCode}`;
+    }
+
+    function setConnectionStatus(mode, text) {
+      const badge = el('statusBadge');
+      const dot = el('statusDot');
+      el('statusText').textContent = text;
+      const active = mode === 'connected' || mode === 'demo';
+      el('disconnectBtn').disabled = !active;
+      el('initBtn').disabled = !active;
+      el('pollBtn').disabled = !active;
+      el('feedBtn').disabled = !active;
+      el('retractBtn').disabled = !active;
+      if (mode === 'connected') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+      } else if (mode === 'demo') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-indigo-500';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+      }
+    }
+
+    // =========================================================================
+    // 3. UI Event Wiring
+    // =========================================================================
+    el('themeToggle').addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+    el('toggleLogBtn').addEventListener('click', () => {
+      el('logPanel').classList.toggle('hidden');
+      el('logChevron').classList.toggle('rotate-180');
+    });
+    el('clearLogBtn').addEventListener('click', () => {
+      el('logOutput').innerHTML = '';
+      state.logCount = 0;
+      el('logCountBadge').textContent = '0 events';
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const active = b.dataset.tab === state.activeTab;
+          b.className = active
+            ? 'tab-btn flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
+            : 'tab-btn flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+        });
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${state.activeTab}`));
+        renderPipeline();
+      });
+    });
+
+    document.querySelectorAll('.align-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.textAlign = btn.dataset.align;
+        document.querySelectorAll('.align-btn').forEach(b => {
+          b.className = b.dataset.align === state.textAlign
+            ? 'align-btn flex-1 py-1.5 text-xs font-medium bg-indigo-600 text-white'
+            : 'align-btn flex-1 py-1.5 text-xs font-medium bg-slate-50 dark:bg-slate-800';
+        });
+        renderPipeline();
+      });
+    });
+
+    [
+      ['textInput', 'input'],
+      ['fontSizeSlider', 'input', 'fontSizeVal', v => `${v}px`],
+      ['boldToggle', 'change'],
+      ['wrapToggle', 'change'],
+      ['brightnessSlider', 'input', 'brightnessVal', v => v],
+      ['contrastSlider', 'input', 'contrastVal', v => v],
+      ['invertToggle', 'change'],
+      ['labelTitle', 'input'],
+      ['labelSubtitle', 'input'],
+      ['labelCodeText', 'input'],
+      ['labelIncludeQr', 'change'],
+      ['labelIncludeBarcode', 'change'],
+      ['printMode', 'change'],
+      ['ditherMode', 'change'],
+      ['headTypeSelect', 'change', null, null, () => { state.session.headType = el('headTypeSelect').value; updateTelemetryUI(); }],
+      ['blackeningSlider', 'input', 'blackeningVal', v => v],
+      ['thresholdSlider', 'input', 'thresholdVal', v => v],
+      ['mtuSlider', 'input', 'mtuVal', v => `${v} B`],
+      ['delaySlider', 'input', 'delayVal', v => `${v} ms`],
+    ].forEach(([id, evt, valId, fmt, extra]) => {
+      const node = el(id);
+      if (!node) return;
+      node.addEventListener(evt, () => {
+        if (valId && fmt) el(valId).textContent = fmt(node.value);
+        if (extra) extra();
+        renderPipeline();
+      });
+    });
+
+    function loadImageFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => { state.uploadedImage = img; renderPipeline(); };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    el('imageInput').addEventListener('change', (e) => loadImageFile(e.target.files[0]));
+    const dropZone = el('dropZone');
+    ['dragenter', 'dragover'].forEach(evt => dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add('border-indigo-500'); }));
+    ['dragleave', 'drop'].forEach(evt => dropZone.addEventListener(evt, e => {
+      e.preventDefault();
+      dropZone.classList.remove('border-indigo-500');
+      if (evt === 'drop' && e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]);
+    }));
+    el('loadSampleImgBtn').addEventListener('click', () => {
+      const tmp = document.createElement('canvas');
+      tmp.width = 384; tmp.height = 180;
+      const g = tmp.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 384, 0);
+      grad.addColorStop(0, '#000'); grad.addColorStop(0.5, '#888'); grad.addColorStop(1, '#fff');
+      g.fillStyle = grad; g.fillRect(0, 0, 384, 180);
+      g.fillStyle = '#000'; g.font = 'bold 28px sans-serif'; g.fillText('V5X MXW01 TEST', 28, 96);
+      const img = new Image();
+      img.onload = () => { state.uploadedImage = img; renderPipeline(); };
+      img.src = tmp.toDataURL();
+    });
+
+    // =========================================================================
+    // 4. Canvas Rendering, Dithering & Raster Packing (BW1 LSB-first, GRAY8/4)
+    // =========================================================================
+    const BAYER_4X4 = [[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+
+    function drawQrBlock(ctx, text, x, y, size) {
+      const cells = 21, cell = Math.floor(size / cells);
+      ctx.fillStyle = '#fff'; ctx.fillRect(x, y, cell * cells, cell * cells);
+      ctx.fillStyle = '#000';
+      const finder = (cx, cy) => {
+        ctx.fillRect(x + cx*cell, y + cy*cell, 7*cell, 7*cell);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x + (cx+1)*cell, y + (cy+1)*cell, 5*cell, 5*cell);
+        ctx.fillStyle = '#000'; ctx.fillRect(x + (cx+2)*cell, y + (cy+2)*cell, 3*cell, 3*cell);
+      };
+      finder(0,0); finder(cells-7,0); finder(0,cells-7);
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+      for (let r = 0; r < cells; r++) for (let c = 0; c < cells; c++) {
+        if ((r<8&&c<8)||(r<8&&c>=cells-8)||(r>=cells-8&&c<8)) continue;
+        h ^= (r*31 + c*17); h = Math.imul(h, 16777619);
+        if ((h >>> 0) % 2 === 0) ctx.fillRect(x + c*cell, y + r*cell, cell, cell);
+      }
+    }
+
+    function renderPipeline() {
+      if (state.activeTab === 'text') {
+        const text = el('textInput').value || ' ';
+        const fs = Number(el('fontSizeSlider').value);
+        const bold = el('boldToggle').checked;
+        const wrap = el('wrapToggle').checked;
+        const lh = Math.round(fs * 1.3);
+        sourceCtx.font = `${bold ? 'bold ' : ''}${fs}px "JetBrains Mono", monospace`;
+        const lines = [];
+        for (const raw of text.split('\n')) {
+          if (!wrap || sourceCtx.measureText(raw).width <= PRINT_WIDTH - 24) { lines.push(raw); continue; }
+          let cur = '';
+          for (const w of raw.split(' ')) {
+            const t = cur ? `${cur} ${w}` : w;
+            if (sourceCtx.measureText(t).width <= PRINT_WIDTH - 24) cur = t;
+            else { if (cur) lines.push(cur); cur = w; }
+          }
+          if (cur) lines.push(cur);
+        }
+        const h = Math.max(80, lines.length * lh + 32);
+        sourceCanvas.height = h;
+        sourceCtx.fillStyle = '#fff'; sourceCtx.fillRect(0, 0, PRINT_WIDTH, h);
+        sourceCtx.fillStyle = '#000'; sourceCtx.textBaseline = 'top'; sourceCtx.textAlign = state.textAlign;
+        const x = state.textAlign === 'center' ? PRINT_WIDTH/2 : state.textAlign === 'right' ? PRINT_WIDTH-12 : 12;
+        lines.forEach((l, i) => sourceCtx.fillText(l, x, 16 + i*lh));
+      } else if (state.activeTab === 'image') {
+        if (!state.uploadedImage) {
+          sourceCanvas.height = 160;
+          sourceCtx.fillStyle = '#fff'; sourceCtx.fillRect(0, 0, PRINT_WIDTH, 160);
+          sourceCtx.fillStyle = '#000'; sourceCtx.font = 'bold 16px Inter, sans-serif'; sourceCtx.textAlign = 'center';
+          sourceCtx.fillText('Upload an image or click Sample', PRINT_WIDTH/2, 84);
+        } else {
+          const img = state.uploadedImage;
+          const h = Math.max(1, Math.round(img.height * (PRINT_WIDTH / img.width)));
+          sourceCanvas.height = h;
+          sourceCtx.fillStyle = '#fff'; sourceCtx.fillRect(0, 0, PRINT_WIDTH, h);
+          sourceCtx.drawImage(img, 0, 0, PRINT_WIDTH, h);
+          const br = Number(el('brightnessSlider').value);
+          const ct = Number(el('contrastSlider').value);
+          const inv = el('invertToggle').checked;
+          const f = (259 * (ct + 255)) / (255 * (259 - ct));
+          const id = sourceCtx.getImageData(0, 0, PRINT_WIDTH, h);
+          for (let i = 0; i < id.data.length; i += 4) {
+            for (let c = 0; c < 3; c++) {
+              let v = Math.max(0, Math.min(255, f * (id.data[i+c] - 128) + 128 + br));
+              if (inv) v = 255 - v;
+              id.data[i+c] = v;
+            }
+          }
+          sourceCtx.putImageData(id, 0, 0);
+        }
+      } else {
+        const title = el('labelTitle').value || 'LABEL';
+        const sub = el('labelSubtitle').value || '';
+        const code = el('labelCodeText').value || 'V5X';
+        const qr = el('labelIncludeQr').checked;
+        const bc = el('labelIncludeBarcode').checked;
+        const h = (qr ? 168 : 96) + (bc ? 72 : 16);
+        sourceCanvas.height = h;
+        sourceCtx.fillStyle = '#fff'; sourceCtx.fillRect(0, 0, PRINT_WIDTH, h);
+        sourceCtx.strokeStyle = '#000'; sourceCtx.lineWidth = 4; sourceCtx.strokeRect(8, 8, PRINT_WIDTH-16, h-16);
+        if (qr) {
+          drawQrBlock(sourceCtx, code, 24, 24, 126);
+          sourceCtx.fillStyle = '#000'; sourceCtx.textAlign = 'left';
+          sourceCtx.font = 'bold 22px Inter, sans-serif'; sourceCtx.fillText(title, 162, 56, 200);
+          sourceCtx.font = '14px Inter, sans-serif'; sourceCtx.fillText(sub, 162, 86, 200);
+          sourceCtx.font = '12px "JetBrains Mono", monospace'; sourceCtx.fillText(code, 162, 116, 200);
+        } else {
+          sourceCtx.fillStyle = '#000'; sourceCtx.textAlign = 'center';
+          sourceCtx.font = 'bold 26px Inter, sans-serif'; sourceCtx.fillText(title, PRINT_WIDTH/2, 52, 340);
+        }
+        if (bc) {
+          const by = qr ? 164 : 92;
+          let xp = 28, idx = 0;
+          while (xp < PRINT_WIDTH - 32) {
+            const c = code.charCodeAt(idx % code.length);
+            const bw = ((c + idx) % 3) + 1;
+            sourceCtx.fillRect(xp, by, bw * 1.6, 40);
+            xp += (bw + ((c >> 1) % 2) + 1) * 2;
+            idx++;
+          }
+        }
+      }
+
+      const w = PRINT_WIDTH, h = sourceCanvas.height;
+      previewCanvas.width = w; previewCanvas.height = h;
+      const src = sourceCtx.getImageData(0, 0, w, h).data;
+      const gray = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) gray[i] = 0.299*src[i*4] + 0.587*src[i*4+1] + 0.114*src[i*4+2];
+
+      const mode = el('ditherMode').value;
+      const th = Number(el('thresholdSlider').value);
+
+      if (mode === 'floyd') {
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = y*w + x, oldP = gray[i], newP = oldP < th ? 0 : 255, err = oldP - newP;
+          gray[i] = newP;
+          if (x+1 < w) gray[i+1] += err*7/16;
+          if (y+1 < h) {
+            if (x > 0) gray[i+w-1] += err*3/16;
+            gray[i+w] += err*5/16;
+            if (x+1 < w) gray[i+w+1] += err*1/16;
+          }
+        }
+      } else if (mode === 'atkinson') {
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = y*w + x, oldP = gray[i], newP = oldP < th ? 0 : 255, err = (oldP - newP)/8;
+          gray[i] = newP;
+          if (x+1 < w) gray[i+1] += err;
+          if (x+2 < w) gray[i+2] += err;
+          if (y+1 < h) {
+            if (x > 0) gray[i+w-1] += err;
+            gray[i+w] += err;
+            if (x+1 < w) gray[i+w+1] += err;
+          }
+          if (y+2 < h) gray[i+2*w] += err;
+        }
+      } else if (mode === 'bayer') {
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = y*w + x, b = (BAYER_4X4[y%4][x%4]/16 - 0.5)*200;
+          gray[i] = (gray[i] + b) < th ? 0 : 255;
+        }
+      } else if (mode === 'threshold') {
+        for (let i = 0; i < w*h; i++) gray[i] = gray[i] < th ? 0 : 255;
+      }
+
+      const outImg = previewCtx.createImageData(w, h);
+      let blackBits = 0;
+      for (let i = 0; i < w*h; i++) {
+        const v = Math.max(0, Math.min(255, Math.round(gray[i])));
+        outImg.data[i*4] = outImg.data[i*4+1] = outImg.data[i*4+2] = v;
+        outImg.data[i*4+3] = 255;
+        if (v < th) blackBits++;
+      }
+      previewCtx.putImageData(outImg, 0, 0);
+
+      const printMode = el('printMode').value;
+      const isGray = printMode === 'gray' || printMode === 'gray4' || printMode === 'gray_label';
+      let raster;
+      if (printMode === 'gray') {
+        raster = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) raster[i] = 255 - Math.max(0, Math.min(255, Math.round(gray[i])));
+      } else if (printMode === 'gray4') {
+        raster = new Uint8Array((w * h) / 2);
+        for (let i = 0; i < w * h; i += 2) {
+          const hi = (255 - Math.max(0, Math.min(255, Math.round(gray[i])))) >> 4;
+          const lo = (255 - Math.max(0, Math.min(255, Math.round(gray[i+1])))) >> 4;
+          raster[i >> 1] = (hi << 4) | lo;
+        }
+      } else {
+        // BW1 LSB-first per row matching pack_bw1_rows(raster, lsb_first=True)
+        raster = new Uint8Array(BYTES_PER_LINE * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          if (gray[y*w + x] < th) {
+            raster[y*BYTES_PER_LINE + (x >> 3)] |= (1 << (x & 7));
+          }
+        }
+      }
+
+      state.lastRaster = raster;
+      state.lastHeight = h;
+      state.lastEncoding = isGray ? 'gray' : 'bw1';
+      state.lastCoverage = (w * h) ? blackBits / (w * h) : 0;
+      el('canvasMeta').textContent = `${w} × ${h} px • ${raster.length.toLocaleString()} B`;
+      el('packetStats').textContent = `Raster: ${raster.length.toLocaleString()} B (${h} rows, cov ${(state.lastCoverage*100).toFixed(1)}%)`;
+    }
+
+    // =========================================================================
+    // 5. BLE Connection, Multi-Characteristic Notify & Runtime State Machine
+    // =========================================================================
+    function populateCharSelects(charMeta) {
+      ['controlCharSelect', 'bulkCharSelect'].forEach(id => {
+        const sel = el(id);
+        sel.innerHTML = '<option value="">Auto-discover…</option>';
+        charMeta.forEach(c => {
+          if (!c.write && !c.writeNoResp) return;
+          const opt = document.createElement('option');
+          opt.value = c.uuid;
+          opt.textContent = `${c.uuid.slice(0,8)}… [${c.write?'W':''}${c.writeNoResp?',WNR':''}]`;
+          sel.appendChild(opt);
+        });
+      });
+      const ctrl = charMeta.find(c => c.uuid.toLowerCase().includes('ff02') && (c.write || c.writeNoResp))
+        || charMeta.find(c => c.write || c.writeNoResp);
+      const bulk = charMeta.find(c => c.writeNoResp && (!ctrl || c.uuid !== ctrl.uuid))
+        || ctrl;
+      if (ctrl) { el('controlCharSelect').value = ctrl.uuid; state.controlCharUuid = ctrl.uuid; }
+      if (bulk) { el('bulkCharSelect').value = bulk.uuid; state.bulkCharUuid = bulk.uuid; }
+    }
+
+    el('controlCharSelect').addEventListener('change', e => { state.controlCharUuid = e.target.value; });
+    el('bulkCharSelect').addEventListener('change', e => { state.bulkCharUuid = e.target.value; });
+
+    function setFlowPaused(paused, payload) {
+      state.flowPaused = paused;
+      updateTelemetryUI();
+      addLog('flow', `${paused ? 'PAUSE' : 'RESUME'} marker: ${bytesToHex(payload)}`, paused ? 'warn' : 'info');
+      if (!paused) {
+        const waiters = state.flowWaiters.splice(0);
+        waiters.forEach(fn => fn());
+      }
+    }
+
+    async function waitForFlowResume() {
+      if (!state.flowPaused) return;
+      await new Promise(resolve => state.flowWaiters.push(resolve));
+    }
+
+    function waitForNotification(predicate, timeoutMs) {
+      return new Promise(resolve => {
+        const timer = setTimeout(() => {
+          const idx = state.notifyWaiters.indexOf(entry);
+          if (idx >= 0) state.notifyWaiters.splice(idx, 1);
+          resolve(null);
+        }, timeoutMs);
+        const entry = {
+          predicate,
+          resolve: (bytes) => { clearTimeout(timer); resolve(bytes); }
+        };
+        state.notifyWaiters.push(entry);
+      });
+    }
+
+    function enqueueBleOp(label, fn) {
+      const run = () => Promise.resolve().then(fn);
+      const next = state.cmdQueue.then(run, run);
+      state.cmdQueue = next.catch(() => {});
+      return next;
+    }
+
+    async function sendMotionPulsePair(packet, label, niceName) {
+      await sendControl(packet, label);
+      await sleep(125);
+      await sendControl(packet, label);
+      addLog('motion', `${niceName} sent 2x pulse (125 ms gap)`, 'info');
+    }
+
+    async function writeRaw(uuid, bytes, preferNoResp = false) {
+      await waitForFlowResume();
+      if (state.demoMode && !state.connected) {
+        addLog('tx-demo', `${uuid || 'FF02'} (${bytes.length} B): ${bytesToHex(bytes)}`, 'hex');
+        return;
+      }
+      const ch = state.chars.get(uuid);
+      if (!ch) throw new Error(`Writable characteristic not selected/found (${uuid || 'none'})`);
+      if (preferNoResp && ch.properties.writeWithoutResponse) {
+        await ch.writeValueWithoutResponse(bytes);
+      } else if (ch.properties.write) {
+        await ch.writeValueWithResponse(bytes);
+      } else {
+        await ch.writeValueWithoutResponse(bytes);
+      }
+    }
+
+    async function sendControl(bytes, label = 'ctrl') {
+      const uuid = state.controlCharUuid || state.bulkCharUuid;
+      addLog(`tx-${label}`, `${bytes.length} B: ${bytesToHex(bytes)}`, 'hex');
+      await writeRaw(uuid, bytes, false);
+    }
+
+    async function sendBulk(bytes, chunkSize, delayMs, onProgress) {
+      const uuid = state.bulkCharUuid || state.controlCharUuid;
+      const totalChunks = Math.ceil(bytes.length / chunkSize);
+      for (let i = 0; i < totalChunks; i++) {
+        const chunk = bytes.slice(i * chunkSize, (i + 1) * chunkSize);
+        await writeRaw(uuid, chunk, true);
+        if (i === 0) addLog('tx-bulk', `chunk 1/${totalChunks} (${chunk.length} B): ${bytesToHex(chunk, 24)}`, 'hex');
+        if (onProgress) onProgress(i + 1, totalChunks);
+        if (delayMs > 0 && !(state.demoMode && !state.connected)) await sleep(delayMs);
+      }
+    }
+
+    async function handleNotification(charUuid, payload) {
+      addLog('rx', `${charUuid.slice(0,8)} ${payload.length} B: ${bytesToHex(payload)}`, 'hex');
+      state.session.lastQuietMs = performance.now();
+
+      // Deliver to notify waiters
+      for (let i = state.notifyWaiters.length - 1; i >= 0; i--) {
+        const w = state.notifyWaiters[i];
+        if (w.predicate(payload)) {
+          state.notifyWaiters.splice(i, 1);
+          w.resolve(payload);
+        }
+      }
+
+      // Flow control pause/resume
+      if (FLOW_PAUSE_PACKETS.some(p => bytesEqual(payload, p))) {
+        setFlowPaused(true, payload); return;
+      }
+      if (FLOW_RESUME_PACKETS.some(p => bytesEqual(payload, p))) {
+        setFlowPaused(false, payload); return;
+      }
+
+      const opcode = prefixedPacketOpcode(payload);
+      const raw = prefixedPacketPayload(payload);
+
+      if (opcode === 0xA1 && raw && raw.length >= 8) {
+        const ts = raw[0];
+        state.session.taskState = ts;
+        state.session.taskStateName = ts === 0 ? 'normal' : ts === 1 ? 'printing' : ts === 2 ? 'feeding' : ts === 3 ? 'retracting' : `0x${ts.toString(16)}`;
+        state.session.battery = raw[3];
+        state.session.tempC = raw[4];
+        state.session.errGroup = raw[6];
+        state.session.errCode = raw[7];
+        updateTelemetryUI();
+      } else if (opcode === 0xA6) {
+        clearTimeout(state.getSerialTimer);
+        state.getSerialTimer = setTimeout(() => sendControl(V5X_GET_SERIAL_PACKET, 'a7-req').catch(() => {}), 50);
+      } else if (opcode === 0xA7 && raw && raw.length >= 6) {
+        state.session.serial = Array.from(raw.slice(0, 6), b => b.toString(16).padStart(2, '0')).join('');
+        updateTelemetryUI();
+      } else if (opcode === 0xA9) {
+        const status = raw && raw.length ? raw[0] : (payload.length === 6 ? payload[4] : null);
+        state.lastA9Status = status;
+        addLog('ack', `0xA9 status=${status !== null ? '0x' + status.toString(16).padStart(2,'0') : 'none'}`, 'info');
+      } else if (opcode === 0xB0 && raw && raw.length) {
+        state.session.headType = raw[0] === 0x01 ? 'gaoya' : raw[0] === 0xFF ? 'weishibie' : 'diya';
+        el('headTypeSelect').value = state.session.headType;
+        updateTelemetryUI();
+      } else if (opcode === 0xB1 && raw) {
+        const fw = new TextDecoder().decode(raw).replace(/\0+$/, '').trim();
+        if (fw) {
+          state.session.firmware = fw;
+          const m = fw[fw.length - 1];
+          state.session.headType = m === '2' ? 'gaoya' : m === '1' ? 'diya' : 'weishibie';
+          el('headTypeSelect').value = state.session.headType;
+          updateTelemetryUI();
+        }
+      } else if (opcode === 0xB2) {
+        clearTimeout(state.statusPollTimer);
+        state.statusPollTimer = setTimeout(() => sendControl(V5X_STATUS_POLL_PACKET, 'a3-poll').catch(() => {}), 700);
+      } else if (opcode === 0xB3 && raw && raw.length >= 10) {
+        try {
+          const resp = await buildSignResponse(raw.slice(0, 10), Date.now());
+          await sendControl(resp, 'b3-sign');
+        } catch (err) {
+          addLog('sign', `B3 signing failed: ${err.message}`, 'error');
+        }
+      }
+    }
+
+    el('demoModeToggle').addEventListener('change', (e) => {
+      state.demoMode = e.target.checked;
+      if (state.demoMode) {
+        el('deviceNameLabel').textContent = 'MXW01-DEMO';
+        setConnectionStatus('demo', 'Demo Mode');
+        populateCharSelects([
+          { uuid: '0000ff02-0000-1000-8000-00805f9b34fb', write: true, writeNoResp: true },
+          { uuid: '0000ff03-0000-1000-8000-00805f9b34fb', write: false, writeNoResp: true },
+        ]);
+        addLog('demo', 'Demo Mode enabled (simulated V5X GATT).', 'info');
+      } else if (!state.connected) {
+        el('deviceNameLabel').textContent = 'No device selected';
+        setConnectionStatus('disconnected', 'Disconnected');
+      }
+    });
+
+    el('connectBtn').addEventListener('click', async () => {
+      if (!navigator.bluetooth) {
+        showToast('Web Bluetooth requires Chrome/Edge over HTTPS or localhost.', 'error');
+        return;
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: OPTIONAL_SERVICES,
+        });
+        state.device = device;
+        el('deviceNameLabel').textContent = device.name || device.id;
+        device.addEventListener('gattserverdisconnected', () => {
+          state.connected = false;
+          state.chars.clear();
+          if (!state.demoMode) setConnectionStatus('disconnected', 'Disconnected');
+          addLog('ble', 'GATT disconnected.', 'warn');
+        });
+
+        const server = await device.gatt.connect();
+        state.connected = true;
+        setConnectionStatus('connected', 'Connected');
+        state.chars.clear();
+
+        const services = await server.getPrimaryServices();
+        el('gattCountBadge').textContent = `${services.length} services`;
+        const list = el('gattList');
+        list.innerHTML = '';
+        const charMeta = [];
+        let notifyCount = 0;
+
+        for (const svc of services) {
+          const sDiv = document.createElement('div');
+          sDiv.innerHTML = `<div class="text-indigo-400 font-semibold">SVC ${svc.uuid}</div>`;
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            state.chars.set(ch.uuid, ch);
+            const meta = {
+              uuid: ch.uuid,
+              write: ch.properties.write,
+              writeNoResp: ch.properties.writeWithoutResponse,
+              notify: ch.properties.notify,
+            };
+            charMeta.push(meta);
+            const cDiv = document.createElement('div');
+            cDiv.className = 'pl-3 text-slate-400';
+            cDiv.textContent = `└ ${ch.uuid.slice(0,8)}… [W:${meta.write?'Y':'N'} WNR:${meta.writeNoResp?'Y':'N'} N:${meta.notify?'Y':'N'}]`;
+            sDiv.appendChild(cDiv);
+
+            // Subscribe to ALL notifiable characteristics (matching runtime/v5x.py)
+            if (ch.properties.notify) {
+              try {
+                await ch.startNotifications();
+                ch.addEventListener('characteristicvaluechanged', (ev) => {
+                  handleNotification(ch.uuid, new Uint8Array(ev.target.value.buffer));
+                });
+                notifyCount++;
+              } catch (err) {
+                addLog('ble', `Notify failed on ${ch.uuid}: ${err.message}`, 'warn');
+              }
+            }
+          }
+          list.appendChild(sDiv);
+        }
+
+        populateCharSelects(charMeta);
+        addLog('ble', `Connected. Subscribed to ${notifyCount} notify characteristic(s).`, 'info');
+
+        // Startup B1 handshake (200ms settle + V5X_CONNECT_INIT_PACKET)
+        await sleep(200);
+        await sendControl(V5X_CONNECT_INIT_PACKET, 'b1-init');
+        await waitForNotification(p => prefixedPacketOpcode(p) === 0xB1, 400);
+        showToast(`Connected to ${device.name || 'V5X Printer'}`, 'success');
+      } catch (err) {
+        if (err.name !== 'NotFoundError') {
+          addLog('ble', `Connect error: ${err.message}`, 'error');
+          showToast(err.message, 'error');
+        }
+      }
+    });
+
+    el('disconnectBtn').addEventListener('click', () => {
+      clearTimeout(state.statusPollTimer);
+      clearTimeout(state.getSerialTimer);
+      if (state.device && state.device.gatt && state.device.gatt.connected) {
+        state.device.gatt.disconnect();
+      }
+      state.connected = false;
+      state.chars.clear();
+      if (!state.demoMode) setConnectionStatus('disconnected', 'Disconnected');
+      addLog('ble', 'Disconnected by user.', 'info');
+    });
+    el('initBtn').addEventListener('click', () =>
+      enqueueBleOp('b1-init', () => sendControl(V5X_CONNECT_INIT_PACKET, 'b1-init')).catch(e => showToast(e.message, 'error'))
+    );
+    el('pollBtn').addEventListener('click', () =>
+      enqueueBleOp('a3-poll', () => sendControl(V5X_STATUS_POLL_PACKET, 'a3-poll')).catch(e => showToast(e.message, 'error'))
+    );
+    el('feedBtn').addEventListener('click', async () => {
+      if (!state.connected && !state.demoMode) return showToast('Connect a V5X printer or enable Demo Mode first.', 'warn');
+      try {
+        await enqueueBleOp('a3-feed', () => sendMotionPulsePair(V5X_FEED_PACKET, 'a3-feed', 'Feed Paper (0xA3)'));
+        showToast('Sent Feed Paper (0xA3 ×2)', 'info');
+      } catch (e) {
+        addLog('feed', `Failed: ${e.message}`, 'error');
+        showToast(e.message, 'error');
+      }
+    });
+    el('retractBtn').addEventListener('click', async () => {
+      if (!state.connected && !state.demoMode) return showToast('Connect a V5X printer or enable Demo Mode first.', 'warn');
+      try {
+        await enqueueBleOp('a4-retract', () => sendMotionPulsePair(V5X_RETRACT_PACKET, 'a4-retract', 'Retract Paper (0xA4)'));
+        showToast('Sent Retract Paper (0xA4 ×2)', 'info');
+      } catch (e) {
+        addLog('retract', `Failed: ${e.message}`, 'error');
+        showToast(e.message, 'error');
+      }
+    });
+
+    // =========================================================================
+    // 6. V5X Print Job Execution (0xA2 -> 0xA9 + ACK/retry -> Bulk -> 0xAD)
+    // =========================================================================
+    el('printBtn').addEventListener('click', async () => {
+      if (state.isPrinting) return;
+      if (!state.connected && !state.demoMode) {
+        showToast('Connect a V5X printer or enable Demo Mode first.', 'warn');
+        return;
+      }
+
+      state.isPrinting = true;
+      el('printBtn').disabled = true;
+      el('progressWrap').classList.remove('hidden');
+
+      try {
+        await enqueueBleOp('print-job', async () => {
+          const level = Math.max(1, Math.min(5, Number(el('blackeningSlider').value)));
+          const printMode = el('printMode').value;
+          const isGray = printMode === 'gray' || printMode === 'gray4' || printMode === 'gray_label';
+          const modeByte = printMode === 'label' ? 0x01 : printMode === 'gray_label' ? 0x03 : isGray ? 0x02 : 0x00;
+
+          let densityPayload = new Uint8Array([(isGray ? GRAY_DENSITY_BY_LEVEL : DOT_DENSITY_BY_LEVEL)[level - 1]]);
+          if (el('thermalAdjustToggle').checked) {
+            densityPayload = adjustDensityPayload(
+              densityPayload,
+              { coverageRatio: state.lastCoverage, isGray },
+              state.session.tempC || 0,
+              state.session.headType
+            );
+          }
+
+          const forceDensity = el('forceDensityToggle').checked;
+          const densityChanged = forceDensity || !state.lastDensityPayload || !bytesEqual(state.lastDensityPayload, densityPayload);
+
+          if (densityChanged) {
+            const pktA2 = makePacket(0xA2, densityPayload);
+            await sendControl(pktA2, 'a2-dens');
+            state.lastDensityPayload = densityPayload;
+            if (state.session.headType === 'gaoya' && state.lastCoverage > 0.4) await sleep(200);
+            else await sleep(60);
+          } else {
+            addLog('a2', `Skipping unchanged density 0x${densityPayload[0].toString(16).padStart(2,'0')}`, 'info');
+          }
+
+          // Build exact A9 header: 2221A9000400 + height(uint16 LE) + 0x30 + modeByte + 0x00 + 0x00
+          const h = state.lastHeight;
+          const pktA9 = new Uint8Array([
+            0x22, 0x21, 0xA9, 0x00, 0x04, 0x00,
+            h & 0xFF, (h >> 8) & 0xFF,
+            0x30, modeByte, 0x00, 0x00
+          ]);
+
+          const strictA9 = el('requireA9AckToggle').checked;
+          const deadline = Date.now() + 60000;
+          let accepted = false;
+          while (Date.now() < deadline) {
+            state.lastA9Status = null;
+            // Strict opcode filter: only accept 22 21 A9 ... replies, ignoring delayed A4/A3/A1 frames
+            const ackPromise = waitForNotification(p => prefixedPacketOpcode(p) === 0xA9, 4000);
+            await sendControl(pktA9, 'a9-start');
+            const reply = await ackPromise;
+            if (!reply) {
+              if (strictA9) throw new Error('Timed out waiting for 0xA9 ACK');
+              addLog('a9', 'No 0xA9 notify within 4.0s; proceeding (fallback timeout)', 'warn');
+              accepted = true;
+              break;
+            }
+            const a9Raw = prefixedPacketPayload(reply);
+            const a9Status = a9Raw && a9Raw.length ? a9Raw[0] : (reply.length === 6 ? reply[4] : state.lastA9Status);
+            if (a9Status === 0x01) {
+              addLog('a9', 'Printer busy (0x01); retrying page start in 400ms', 'warn');
+              await sleep(400);
+              continue;
+            }
+            if (a9Status !== null && a9Status !== 0x00) {
+              throw new Error(`0xA9 rejected (status=0x${a9Status.toString(16)})`);
+            }
+            accepted = true;
+            break;
+          }
+          if (!accepted) throw new Error('0xA9 acceptance deadline exceeded');
+
+          const chunkSize = Number(el('mtuSlider').value);
+          const delayMs = Number(el('delaySlider').value);
+          await sendBulk(state.lastRaster, chunkSize, delayMs, (done, total) => {
+            const pct = Math.round((done / total) * 100);
+            el('progressBar').style.width = `${pct}%`;
+            el('progressPct').textContent = `${pct}%`;
+            el('progressLabel').textContent = `Raster ${done}/${total}`;
+          });
+
+          await sendControl(V5X_FINALIZE_PACKET, 'ad-fin');
+
+          // Store full stream for .BIN / .HEX export
+          const a2Bytes = makePacket(0xA2, densityPayload);
+          const combined = new Uint8Array(a2Bytes.length + pktA9.length + state.lastRaster.length + V5X_FINALIZE_PACKET.length);
+          combined.set(a2Bytes, 0);
+          combined.set(pktA9, a2Bytes.length);
+          combined.set(state.lastRaster, a2Bytes.length + pktA9.length);
+          combined.set(V5X_FINALIZE_PACKET, a2Bytes.length + pktA9.length + state.lastRaster.length);
+          state.exportBytes = combined;
+
+          if (el('holdCompletionToggle').checked && state.connected) {
+            addLog('wait', 'Holding link for 0xAA ready or 8.5s quiet / 0xA1 idle completion…', 'info');
+            const cap = Date.now() + 20000;
+            while (Date.now() < cap) {
+              const frame = await waitForNotification(p => {
+                const op = prefixedPacketOpcode(p);
+                return op === 0xA1 || op === 0xAA;
+              }, 8500);
+              if (!frame) {
+                addLog('wait', 'Status quiet (8.5s); print assumed finished', 'info');
+                break;
+              }
+              const op = prefixedPacketOpcode(frame);
+              if (op === 0xAA) {
+                addLog('wait', 'Received 0xAA print-done/ready signal', 'info');
+                break;
+              }
+              const raw = prefixedPacketPayload(frame);
+              if (raw && raw[0] === 0x00) {
+                addLog('wait', 'Printer reported idle (0xA1 task_state=0)', 'info');
+                break;
+              }
+            }
+            await sleep(1500);
+          }
+
+          if (el('autoRetractToggle').checked) {
+            await sendMotionPulsePair(V5X_RETRACT_PACKET, 'a4-auto-retract', 'Auto-retract (0xA4)');
+          }
+
+          showToast('V5X print job complete!', 'success');
+        });
+      } catch (err) {
+        addLog('print', `Failed: ${err.message}`, 'error');
+        showToast(err.message, 'error');
+      } finally {
+        state.isPrinting = false;
+        el('printBtn').disabled = false;
+        setTimeout(() => { el('progressWrap').classList.add('hidden'); el('progressBar').style.width = '0%'; }, 1500);
+      }
+    });
+
+    // =========================================================================
+    // 7. Export .HEX / .BIN
+    // =========================================================================
+    function downloadBlob(data, filename, mime) {
+      const blob = new Blob([data], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a);
+      a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+    el('exportBinBtn').addEventListener('click', () => {
+      const bytes = state.exportBytes.length ? state.exportBytes : state.lastRaster;
+      if (!bytes.length) return showToast('Nothing to export.', 'warn');
+      downloadBlob(bytes, 'v5x_job.bin', 'application/octet-stream');
+    });
+    el('exportHexBtn').addEventListener('click', () => {
+      const bytes = state.exportBytes.length ? state.exportBytes : state.lastRaster;
+      if (!bytes.length) return showToast('Nothing to export.', 'warn');
+      const lines = [];
+      for (let i = 0; i < bytes.length; i += 16) {
+        lines.push(Array.from(bytes.slice(i, i + 16), b => b.toString(16).padStart(2, '0').toUpperCase()).join(' '));
+      }
+      downloadBlob(lines.join('\n'), 'v5x_job.hex', 'text/plain');
+    });
+
+    window.addEventListener('load', () => {
+      updateTelemetryUI();
+      renderPipeline();
+    });
+  </script>
+</body>
+</html>
